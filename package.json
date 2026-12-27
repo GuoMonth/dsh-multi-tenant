@@ -19,7 +19,8 @@
     "fmt:check": "oxlint --config .oxlintrc.format.json --deny-warnings",
     "lint": "node scripts/lint.ts",
     "lint:raw": "oxlint --format json",
-    "test:tooling": "node --test scripts/lint.test.ts integration/e2e/qualification.test.ts"
+    "test:tooling": "node --test scripts/lint.test.ts integration/e2e/qualification.test.ts",
+    "publint": "publint packages/multi-tenant --pack npm --strict"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "5.10.0",
@@ -27,6 +28,7 @@
     "oxlint": "1.81.0",
     "oxlint-tsgolint": "7.0.2001",
     "playwright": "1.58.2",
+    "publint": "0.3.24",
     "tsdown": "0.22.2",
     "tsx": "4.23.13",
     "typescript": "6.0.3",

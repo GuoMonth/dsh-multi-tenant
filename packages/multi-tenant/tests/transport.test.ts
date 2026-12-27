@@ -1,6 +1,7 @@
 import { environmentId } from '../src/platform/identity.ts'
 import { test, expect } from 'vitest'
-import { get, type IncomingMessage } from 'node:http'
+import { get, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { Duplex } from 'node:stream'
 import { once } from 'node:events'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { AddressInfo } from 'node:net'
@@ -33,14 +34,14 @@ test('real HTTP stream and WebSocket close when membership revokes authority', a
       admitted.push(ctx.signal)
       return {
         origin: 'https://alice.example',
-        async forward(_req: IncomingMessage, res: any) {
+        async forward(_req: IncomingMessage, res: ServerResponse) {
           res.writeHead(200, { 'content-type': 'text/event-stream' })
           res.write('data: native\n\n')
         },
-        async upgrade(req: any, socket: any, head: any) {
+        async upgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
           wsServer.handleUpgrade(req, socket, head, (ws) => {
             ws.send('native')
-            ctx.signal.addEventListener('abort', () => ws.terminate(), {
+            ctx.signal.addEventListener('abort', () => { ws.terminate() }, {
               once: true,
             })
           })
@@ -66,11 +67,11 @@ test('real HTTP stream and WebSocket close when membership revokes authority', a
     req.on('error', () => {});
     [response] = (await once(req, 'response')) as [IncomingMessage]
     response.on('error', () => {})
-    expect((await once(response, 'data'))[0].toString()).toBe(
-      'data: native\n\n',
-    )
+    const [chunk] = (await once(response, 'data')) as [Buffer]
+    expect(chunk.toString()).toBe('data: native\n\n')
     ws = new WebSocket(`ws://127.0.0.1:${port}`)
-    expect((await once(ws, 'message'))[0].toString()).toBe('native')
+    const [message] = (await once(ws, 'message')) as [Buffer]
+    expect(message.toString()).toBe('native')
     const httpClosed = new Promise<void>(r => response!.once('close', r)),
       wsClosed = once(ws, 'close')
     sessions.updateMembers([])
@@ -119,7 +120,7 @@ test('revocation during pending runtime admission never forwards', async () => {
       hostname: '127.0.0.1',
       port: (app.server.address() as AddressInfo).port,
     })
-    const closed = new Promise<void>(r => req.once('error', () => r()))
+    const closed = new Promise<void>(r => req.once('error', () => { r() }))
     while (!resolve) await new Promise(r => setTimeout(r, 1))
     invalidation.abort()
     resolve()
