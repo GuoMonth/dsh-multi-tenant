@@ -25,7 +25,7 @@ export type {
 export { createOIDCAuthentication } from './platform/oidc.ts'
 export type { OIDCOptions } from './platform/oidc.ts'
 export type { Member } from './platform/sessions.ts'
-export const DSH_RUNTIME_VERSION = '0.2.2-rc.5'
+export const DSH_RUNTIME_VERSION = '0.4.0-rc.1'
 
 export { environmentId } from './platform/identity.ts'
 export type { EnvironmentId } from './platform/identity.ts'

@@ -27,7 +27,7 @@ GitHub PR CI 在 Node 24.22.3 和 26.13.1 上执行验证、类型检查、测�
 
 根 README 和 AI.md 是可编辑源文件，构建生成带源码提交链接的 npm 副本。中英文指南成对维护，同时更新事实、命令和链接。`pnpm docs:check` 检查路径、锚点、语言配对及命令和版本一致性。跨仓检查可用 `DSH_PLATFORM_DOCS` 和 `DSH_RUNTIME_DOCS` 指定配套 checkout。
 
-下一候选版的参考部署目标是官方 [DSH 0.2.2-rc.5](https://github.com/deepseek-ai/deepseek-harness/tree/9c2670d3bce5275e0d1610272958121af87787bb)。平台可独立评审和测试。参考部署验收使用同一 DSH 版本针构建的工作负载镜像。[安装指南](installation.md)说明已发布的组合。
+下一候选版的参考部署目标是官方 [DSH 0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/tree/a27af8b2726eccfcbdbffc1c79b5100248bb81bc)。平台可独立评审和测试。参考部署验收使用同一 DSH 版本针构建的工作负载镜像。[安装指南](installation.md)说明已发布的组合。
 
 DSH 的 web profile 负责 UI、Session/设置存储、插件组合、worktree 和 Agent 能力。平台保留组织身份、访问撤权和 环境绑定。优先使用受支持的 profile 与 patch，不另建平行应用。runtime 的[兼容取舍](https://github.com/GuoMonth/dsh-isolated-runtime/blob/main/compat/dsh/README.zh-CN.md)说明了已删除的私有 Node 参数和仍保留的 OIDC cookie、部署适配。全新安装和相同版本重启检查不等于旧数据迁移验收。
 
