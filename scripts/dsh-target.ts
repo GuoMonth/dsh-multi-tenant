@@ -9,6 +9,6 @@
  */
 export const DSH_TARGET = Object.freeze({
   repository: 'deepseek-ai/deepseek-harness',
-  version: '0.2.2-rc.5',
-  commit: '9c2670d3bce5275e0d1610272958121af87787bb',
+  version: '0.4.0-rc.1',
+  commit: 'a27af8b2726eccfcbdbffc1c79b5100248bb81bc',
 })
