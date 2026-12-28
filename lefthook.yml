@@ -1,0 +1,17 @@
+# Git hooks (lefthook). Keep these local checkpoints fast; CI and local
+# `pnpm release:check` own the full gate.
+# Install: `pnpm exec lefthook install` (runs automatically via `prepare`).
+
+pre-commit:
+  jobs:
+    - name: whitespace (staged)
+      run: git diff --cached --check
+
+    - name: format & lint (staged)
+      glob: '*.{js,mjs,cjs,ts,tsx,mts,cts}'
+      run: pnpm exec oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
+
+pre-push:
+  jobs:
+    - name: fast gate
+      run: pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test
