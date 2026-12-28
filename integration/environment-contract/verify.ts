@@ -2,13 +2,13 @@ import { createRequire } from 'node:module'
 import { readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
 
 const root = new URL('../../', import.meta.url)
 const require = createRequire(new URL('packages/multi-tenant/package.json', root))
 execFileSync(process.execPath, [
-  require.resolve('typescript/bin/tsc'), '--ignoreConfig', '--noEmit', '--strict', '--skipLibCheck', '--allowImportingTsExtensions',
+  join(dirname(require.resolve('typescript/package.json')), 'bin/tsc'), '--ignoreConfig', '--noEmit', '--strict', '--skipLibCheck', '--allowImportingTsExtensions',
   '--types', 'node', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2024',
   fileURLToPath(new URL('consumer.ts', import.meta.url)),
 ], { stdio: 'inherit' })

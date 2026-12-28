@@ -4,7 +4,11 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import ts from 'typescript'
+import { API } from 'typescript/sync'
+import {
+  LanguageVariant, SyntaxKind, createScanner, isParameterDeclaration, isPropertySignatureDeclaration, isStatement,
+  type Identifier, type Node,
+} from 'typescript/ast'
 import { isRecord, list, parseJson, readJson, record, string } from './json.ts'
 
 interface Diagnostic {
@@ -25,37 +29,54 @@ const root = resolve(import.meta.dirname, '..')
 const baselinePath = `${relative(root, import.meta.dirname)}/lint-baseline.json`
 const key = (entry: Pick<Allowance, 'file' | 'code' | 'hash'>) => JSON.stringify([entry.file, entry.code, entry.hash])
 
-function hasIdentifier(node: ts.Node): node is ts.Node & { name: ts.Identifier } {
-  return 'name' in node && isRecord(node.name) && node.name.kind === ts.SyntaxKind.Identifier
+function hasIdentifier(node: Node): node is Node & { name: Identifier } {
+  return 'name' in node && isRecord(node.name) && node.name.kind === SyntaxKind.Identifier
 }
 
 /** Fingerprint the owning statement, excluding comments, spacing and quote choice. */
-export function fingerprint(diagnostic: Diagnostic, source: string) {
+export function fingerprint(diagnostic: Diagnostic, source: string, sharedApi?: API) {
   assert.match(diagnostic.code, /^typescript\([a-z-]+\)$/u, 'Only existing TypeScript debt can be baselined')
   const span = diagnostic.labels[0]?.span
   assert.ok(span, 'A baselined diagnostic must have a source span')
   const offset = Buffer.from(source).subarray(0, span.offset).toString('utf8').length
-  const file = ts.createSourceFile(diagnostic.filename, source, ts.ScriptTarget.Latest, true)
-  let owner: ts.Node = file
-  const visit = (node: ts.Node) => {
-    if (offset < node.getFullStart() || offset >= node.end) return
-    if (ts.isStatement(node) || ts.isPropertySignature(node) || ts.isParameter(node)) owner = node
-    ts.forEachChild(node, visit)
+  const api = sharedApi ?? new API()
+  try {
+    const retained = api.createSourceFile(diagnostic.filename, source)
+    try {
+      const file = retained.sourceFile
+      let owner: Node = file
+      const visit = (node: Node) => {
+        if (offset < node.getFullStart() || offset >= node.end) return
+        if (isStatement(node) || isPropertySignatureDeclaration(node) || isParameterDeclaration(node)) owner = node
+        node.forEachChild(visit)
+      }
+      visit(file)
+      const owners: string[] = []
+      if (owner !== file) {
+        for (let node = owner.parent; node !== file; node = node.parent) {
+          if (hasIdentifier(node)) owners.push(node.name.text)
+        }
+      }
+      const scanner = createScanner(true, LanguageVariant.Standard, owner.getText(file))
+      const tokens: [SyntaxKind, string][] = []
+      for (let kind = scanner.scan(); kind !== SyntaxKind.EndOfFile; kind = scanner.scan()) {
+        const value = (kind === SyntaxKind.StringLiteral || kind === SyntaxKind.NoSubstitutionTemplateLiteral)
+          ? scanner.getTokenValue()
+          : scanner.getTokenText()
+        tokens.push([kind, value])
+      }
+      return {
+        file: diagnostic.filename,
+        code: diagnostic.code,
+        hash: createHash('sha256').update(JSON.stringify([owners, tokens])).digest('hex'),
+      }
+    }
+    finally {
+      retained.dispose()
+    }
   }
-  visit(file)
-  const owners = []
-  for (let node = owner.parent; node && node !== file; node = node.parent) {
-    if (hasIdentifier(node)) owners.push(node.name.text)
-  }
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, owner.getText(file))
-  const tokens = []
-  for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
-    tokens.push([kind, scanner.getTokenValue() ?? scanner.getTokenText()])
-  }
-  return {
-    file: diagnostic.filename,
-    code: diagnostic.code,
-    hash: createHash('sha256').update(JSON.stringify([owners, tokens])).digest('hex'),
+  finally {
+    if (!sharedApi) api.close()
   }
 }
 
@@ -91,16 +112,23 @@ export function compareDiagnostics(diagnostics: readonly Diagnostic[], baseline:
   const expected = new Map(entries.map(entry => [key(entry), entry.count]))
   const observed = new Map<string, Allowance>()
   const unexpected: Diagnostic[] = []
-  for (const diagnostic of diagnostics) {
-    if (!/^typescript\([a-z-]+\)$/u.test(diagnostic.code)) {
-      unexpected.push(diagnostic)
-      continue
+  let api: API | undefined
+  try {
+    for (const diagnostic of diagnostics) {
+      if (!/^typescript\([a-z-]+\)$/u.test(diagnostic.code)) {
+        unexpected.push(diagnostic)
+        continue
+      }
+      api ??= new API()
+      const entry = fingerprint(diagnostic, readSource(diagnostic.filename), api)
+      const id = key(entry)
+      const count = (observed.get(id)?.count ?? 0) + 1
+      observed.set(id, { ...entry, count })
+      if (count > (expected.get(id) ?? 0)) unexpected.push(diagnostic)
     }
-    const entry = fingerprint(diagnostic, readSource(diagnostic.filename))
-    const id = key(entry)
-    const count = (observed.get(id)?.count ?? 0) + 1
-    observed.set(id, { ...entry, count })
-    if (count > (expected.get(id) ?? 0)) unexpected.push(diagnostic)
+  }
+  finally {
+    api?.close()
   }
   const stale = entries.filter(entry => (observed.get(key(entry))?.count ?? 0) !== entry.count)
   return { unexpected, stale, entries: [...observed.values()].sort((a, b) => key(a).localeCompare(key(b))) }
