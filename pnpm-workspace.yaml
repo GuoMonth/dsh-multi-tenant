@@ -9,10 +9,7 @@ allowBuilds:
   esbuild: false
 minimumReleaseAge: 1440
 
-# RC.3's lockfile qualifies different Rolldown lines for its two build consumers.
+# Security fixes within the current Vite/PostCSS dependency lines.
 overrides:
-  tsdown>rolldown: 1.1.1
-  vite>rolldown: 1.2.7
-  # Security fixes within the current Vite/PostCSS dependency lines.
   vite: 8.2.6
   source-map-js: 1.2.2

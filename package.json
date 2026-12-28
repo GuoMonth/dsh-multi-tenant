@@ -29,9 +29,9 @@
     "oxlint-tsgolint": "7.0.2001",
     "playwright": "1.58.2",
     "publint": "0.3.24",
-    "tsdown": "0.22.2",
+    "tsdown": "0.23.13",
     "tsx": "4.23.13",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vitest": "4.1.12",
     "zod": "4.6.7"
   }

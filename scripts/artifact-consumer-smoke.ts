@@ -51,7 +51,7 @@ try {
     '--no-audit',
     '--no-fund',
     '--save-dev',
-    'typescript@6.0.3',
+    'typescript@7.1.2',
     '@types/node@22.20.1',
   ])
   writeFileSync(join(dir, 'consumer.mts'), `import { type AgentEnvironmentRuntime, type EnvironmentAdapterFactory, EnvironmentBindingStore, createEnvironmentControl, createPlatformApplication, parsePlatformConfiguration } from 'dsh-multi-tenant';

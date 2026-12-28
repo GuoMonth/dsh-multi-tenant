@@ -37,4 +37,4 @@ owner、allocation、environment、资源 UID 和修订号使用不同类型。S
 
 平台行为测试通过[环境适配器契约](architecture.md#环境适配器契约)注入实现，覆盖控制、授权、恢复和传输，无需构建 runtime 或运行 Kubernetes。参考适配器检查校验 Connector 完整性和工作负载模板。真实集群和原生应用检查使用 [integration/e2e](../../integration/e2e/README.md)，固定平台/runtime 镜像并使用私有测试输入，在 PR 中记录受测组合。发布见[发行流程](releasing.md)。
 
-SDK 依赖评审将 openid-client 升至 6.9.0、ws 升至 8.23.0、Zod 升至 4.6.7；Connector 按已提交源码重新打包。Vitest 4.1.12 与 Vite 8.2.6/source-map-js 1.2.2 安全版本针修复审计命中的开发依赖闭包，同时保留官方 DSH 的 TypeScript/lint 工具链。`pnpm security` 在验证门禁中运行 `pnpm audit`，检查本 workspace 闭包，官方原生 DSH 发行物仍由 runtime 单独锁定。
+SDK 依赖评审将 openid-client 升至 6.9.0、ws 升至 8.23.0、Zod 升至 4.6.7；Connector 按已提交源码重新打包。TypeScript 7.1.2 与 tsdown 0.23.13 提供原生 TS 7 类型检查、声明文件生成以及 `scripts/lint.ts` 的 AST/scanner 指纹分析（`typescript/sync` 与 `typescript/ast`）。Vitest 4.1.12 与 Vite 8.2.6/source-map-js 1.2.2 安全版本针在配合官方 DSH Oxlint 工具链的同时修复审计命中的开发依赖闭包。`pnpm security` 在验证门禁中运行 `pnpm audit`，检查本 workspace 闭包，官方原生 DSH 发行物仍由 runtime 单独锁定。
