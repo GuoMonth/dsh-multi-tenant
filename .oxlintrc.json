@@ -5,7 +5,7 @@
   ],
   "options": {
     "typeAware": true,
-    "reportUnusedDisableDirectives": "warn"
+    "reportUnusedDisableDirectives": "error"
   },
   "overrides": [
     {

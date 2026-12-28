@@ -22,6 +22,7 @@ try {
   const filename = readdirSync(dir).find(name => name.endsWith('.tgz'))
   assert.ok(filename, 'npm pack must produce an archive')
   const archive = join(dir, filename)
+  run(process.execPath, [resolve('node_modules/publint/src/cli.js'), archive, '--strict'])
   const files = run('tar', ['-tzf', archive])
   const sourceCommit = run('git', ['rev-parse', 'HEAD'], process.cwd()).trim()
   for (const name of ['README.md', 'README.zh-CN.md', 'AI.md']) {

@@ -61,6 +61,11 @@ function failure(
     nextAction: 'Inspect original',
   })
 }
+type MockRuntime = {
+  [K in keyof AgentEnvironmentRuntime]: NonNullable<AgentEnvironmentRuntime[K]> extends (...args: infer A) => infer R
+    ? (...args: A) => R
+    : AgentEnvironmentRuntime[K]
+}
 function fixture(overrides: Partial<AgentEnvironmentRuntime> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'environment-bindings-'))
   const file = join(dir, 'state.sqlite')
@@ -70,17 +75,17 @@ function fixture(overrides: Partial<AgentEnvironmentRuntime> = {}) {
     rmSync(dir, { recursive: true })
   })
   const record = store.reserve(owner)
-  const runtime: AgentEnvironmentRuntime = {
-    create: vi.fn(async i => view(i)),
-    inspectAllocation: vi.fn(async i => view(i)),
-    inspect: vi.fn(async r => view(r)),
+  const runtime: MockRuntime = {
+    create: vi.fn(async (i: EnvironmentIntent) => view(i)),
+    inspectAllocation: vi.fn(async (i: EnvironmentIntent) => view(i)),
+    inspect: vi.fn(async (r: EnvironmentRef) => view(r)),
     connect: vi.fn(),
-    stop: vi.fn(async r => ({
+    stop: vi.fn(async (r: EnvironmentRef) => ({
       view: view(r, 'Stopped'),
       effect: 'accepted' as const,
     })),
-    start: vi.fn(async r => ({ view: view(r), effect: 'accepted' as const })),
-    delete: vi.fn(async r => ({
+    start: vi.fn(async (r: EnvironmentRef) => ({ view: view(r), effect: 'accepted' as const })),
+    delete: vi.fn(async (r: EnvironmentRef) => ({
       ref: r,
       effect: 'accepted' as const,
       state: 'Deleted' as const,
@@ -106,6 +111,15 @@ function fixture(overrides: Partial<AgentEnvironmentRuntime> = {}) {
     },
   }
 }
+interface ApiBody {
+  phase?: string
+  state?: string
+  diagnostic?: {
+    code?: string
+    effect?: string
+    observedState?: string
+  }
+}
 async function api(
   f: ReturnType<typeof fixture>,
   method = 'POST',
@@ -113,7 +127,7 @@ async function api(
   as = member,
 ) {
   let status = 0,
-    body: any
+    body: ApiBody | undefined
   const response = {
     destroyed: false,
     setHeader() {},
@@ -121,7 +135,7 @@ async function api(
       status = s
     },
     end(s?: string) {
-      body = s ? JSON.parse(s) : undefined
+      body = s ? (JSON.parse(s) as ApiBody) : undefined
     },
   }
   await f.control.handle(
@@ -177,7 +191,7 @@ test('unknown create survives restart; missing read never replaces key or resubm
     }),
     inspectAllocation: vi.fn(async () => null),
   })
-  expect((await api(f)).body.diagnostic.effect).toBe('unknown')
+  expect((await api(f)).body?.diagnostic?.effect).toBe('unknown')
   const old = f.reopen().get(f.record.id)!
   const control = createEnvironmentControl(f.runtime, f.store)
   control.setRevoker(() => {})
@@ -189,7 +203,7 @@ test('unknown create survives restart; missing read never replaces key or resubm
 })
 test('unbound GET does not create or call runtime', async () => {
   const f = fixture()
-  expect((await api(f, 'GET')).body.phase).toBe('reserved')
+  expect((await api(f, 'GET')).body?.phase).toBe('reserved')
   expect(f.runtime.create).not.toHaveBeenCalled()
   expect(f.runtime.inspectAllocation).not.toHaveBeenCalled()
 })
@@ -235,7 +249,7 @@ test('stop revokes before runtime mutation, persists unknown barrier and require
   expect((await api(f, 'POST', '/start')).status).toBe(409)
   expect(f.runtime.start).not.toHaveBeenCalled()
   expect(f.control.environments.size).toBe(0)
-  f.runtime.inspectAllocation = vi.fn(async i => view(i, 'Stopped'))
+  f.runtime.inspectAllocation = vi.fn(async (i: EnvironmentIntent) => view(i, 'Stopped'))
   expect((await api(f, 'GET')).status).toBe(200)
   expect(f.store.get(f.record.id)?.pending).toBeUndefined()
   const start = vi.spyOn(f.runtime, 'start')
@@ -250,14 +264,14 @@ test('stop revokes before runtime mutation, persists unknown barrier and require
 test('unknown start blocks replay until Ready is observed', async () => {
   const f = fixture()
   await api(f)
-  f.runtime.inspectAllocation = vi.fn(async i => view(i, 'Stopped'))
+  f.runtime.inspectAllocation = vi.fn(async (i: EnvironmentIntent) => view(i, 'Stopped'))
   f.runtime.start = vi.fn(async () => {
     throw failure('StartOutcomeUnknown')
   })
   await api(f, 'POST', '/start')
   await api(f, 'POST', '/start')
   expect(f.runtime.start).toHaveBeenCalledTimes(1)
-  f.runtime.inspectAllocation = vi.fn(async i => view(i))
+  f.runtime.inspectAllocation = vi.fn(async (i: EnvironmentIntent) => view(i))
   expect((await api(f, 'GET')).status).toBe(200)
   expect(f.store.get(f.record.id)?.pending).toBeUndefined()
 })
@@ -279,7 +293,7 @@ test('delete checks local identity, requires Stopped and never automatically rec
   await expect(
     f.control.administer(f.record.id, 'delete', expected, ctx()),
   ).rejects.toThrow('DeleteRejected')
-  f.runtime.inspectAllocation = vi.fn(async i => view(i, 'Stopped'))
+  f.runtime.inspectAllocation = vi.fn(async (i: EnvironmentIntent) => view(i, 'Stopped'))
   expect(
     await f.control.administer(f.record.id, 'delete', expected, ctx()),
   ).toMatchObject({ dataRetained: true as const, state: 'Deleted' as const })
@@ -291,7 +305,7 @@ test('delete checks local identity, requires Stopped and never automatically rec
 test('membership removal, owner remap, logout and expiration abort child sessions', () => {
   vi.useFakeTimers()
   const s = new Sessions([member], 60000)
-  cleanups.push(() => s.close())
+  cleanups.push(() => { s.close() })
   const env = {
     id: environmentId('alice'),
     owner,
@@ -321,7 +335,7 @@ test('membership removal, owner remap, logout and expiration abort child session
 })
 test('one owner may have multiple authorized OIDC subjects, each session remains distinct', () => {
   const s = new Sessions([member, { ...member, subject: 'alias' }])
-  cleanups.push(() => s.close())
+  cleanups.push(() => { s.close() })
   const a = s.issueParent(member.issuer, 'alice'),
     b = s.issueParent(member.issuer, 'alias')
   s.revoke(a.parent.key)
@@ -331,7 +345,7 @@ test('one owner may have multiple authorized OIDC subjects, each session remains
 test('deleted-resource inspect preserves StaleInstance and durable deletion barrier', async () => {
   const f = fixture()
   await api(f)
-  f.runtime.inspectAllocation = vi.fn(async i => view(i, 'Stopped'))
+  f.runtime.inspectAllocation = vi.fn(async (i: EnvironmentIntent) => view(i, 'Stopped'))
   await f.control.administer(
     f.record.id,
     'delete',
@@ -351,8 +365,8 @@ test('deleted-resource inspect preserves StaleInstance and durable deletion barr
     })
   })
   const result = await api(f, 'GET')
-  expect(result.body.diagnostic.code).toBe('StaleInstance')
-  expect(result.body.diagnostic.observedState).toBe('Missing')
+  expect(result.body?.diagnostic?.code).toBe('StaleInstance')
+  expect(result.body?.diagnostic?.observedState).toBe('Missing')
   expect(result.body).not.toHaveProperty('state', 'Deleted')
   expect(f.store.get(f.record.id)?.phase).toBe('delete-requested')
   expect(f.runtime.create).toHaveBeenCalledTimes(1)
