@@ -1,7 +1,7 @@
 {
   "repository": "GuoMonth/dsh-isolated-runtime",
-  "commit": "857472cbd34bd1c51acfc83bce94fd0b94b0f39c",
-  "artifact": "dsh-environment-connector-internal-0.0.0-rc.3-857472c.tgz",
-  "integrity": "sha512-VF/104ZWthZY+JtLKoYneZ2CI4oT2XVEpzcjCUoURJ59575TtgQP4E16aQIVrkizje1fXl12QbWZsechCIiONQ==",
-  "sha256": "7c459867552dfa4f75efa505b372b26f440aecfdf82fc9a039fa39a9cc52174d"
+  "commit": "da258f66d6f124f1220ce345aa8e38e6a769ae0b",
+  "artifact": "dsh-environment-connector-internal-0.0.0-rc.3-da258f6.tgz",
+  "integrity": "sha512-qdJqgL0nz10u0MzkQblZ2o06+D3vNZ6FmNDFa2YGiWyrBMXsY96K5lHcpuHwFedCUOCBuK9FL63iGb5dh7DuEQ==",
+  "sha256": "7955ed711b91fcd92fe6c5e55388b75641e86e5ead7a0d66ff815caeb21c0b06"
 }
