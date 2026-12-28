@@ -23,7 +23,7 @@ TypeScript 和 JavaScript 使用两空格、单引号、无语句末尾分号，
 
 `pnpm verify` 检查源码规范、格式、lint、工具测试、文档、参考 DSH 版本针和环境契约。`scripts/dsh-target.ts` 是唯一 DSH 版本针；包的 `dshRuntime`、公开版本常量、Chart `appVersion`、来源清单和消费 smoke 断言必须一致。`pnpm release:check` 进一步执行类型检查、行为测试、构建、干净安装消费和安装检查。编辑时选择受影响的检查；包或发布变更在本地运行完整命令。
 
-GitHub PR CI 在 Node 24.22.3 和 26.13.1 上执行验证、类型检查、测试及全新安装检查，并开启严格引擎校验。手动 `prepare-release.yml` 在构建候选前重跑 `pnpm release:check`。
+本地 `lefthook` 钩子（`pre-commit` 空白与暂存区 Oxlint、`pre-push` 快速门禁）通过 `pnpm install` 自动安装。GitHub PR CI 在 Node 24.22.3 上执行 `pnpm verify`、类型检查、测试、构建与 `publint` 快速门禁。本地 Linux 的 `pnpm release:check` 与手动 `prepare-release.yml` 负责干净消费 smoke 和 Helm 安装检查。
 
 根 README 和 AI.md 是可编辑源文件，构建生成带源码提交链接的 npm 副本。中英文指南成对维护，同时更新事实、命令和链接。`pnpm docs:check` 检查路径、锚点、语言配对及命令和版本一致性。跨仓检查可用 `DSH_PLATFORM_DOCS` 和 `DSH_RUNTIME_DOCS` 指定配套 checkout。
 

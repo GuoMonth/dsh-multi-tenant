@@ -7,6 +7,8 @@ engineStrict: true
 # The platform has no DSH dependencies; native fixtures have their own frozen policy.
 allowBuilds:
   esbuild: false
+  # Installs git hooks defined in lefthook.yml for local development.
+  lefthook: true
 minimumReleaseAge: 1440
 
 # Security fixes within the current Vite/PostCSS dependency lines.

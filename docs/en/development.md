@@ -23,7 +23,7 @@ Root `tsconfig.json` checks tooling, installation and qualification tests with s
 
 `pnpm verify` checks source standards, format, lint, tooling tests, documentation, the reference DSH pin and the environment contract. `scripts/dsh-target.ts` is the only DSH pin; package `dshRuntime`, the public version constant, Chart `appVersion`, the source manifest and the consumer smoke assertion must match it. `pnpm release:check` adds types, behavior tests, build, a clean installed-package consumer and installation checks. Choose affected checks while editing; run the full command locally for package/release changes.
 
-GitHub pull-request CI verifies, type-checks, tests and runs clean installation checks on Node 24.22.3 and 26.13.1 with strict engine checks. Manual `prepare-release.yml` re-runs `pnpm release:check` before building the candidate.
+Local `lefthook` hooks (`pre-commit` whitespace and staged Oxlint, `pre-push` fast gate) install automatically via `pnpm install`. GitHub pull-request CI runs the fast `pnpm verify`, typecheck, test, build and `publint` gate on Node 24.22.3. Local Linux `pnpm release:check` and manual `prepare-release.yml` own clean consumer smoke and Helm installation checks.
 
 Root README files and AI.md are the editable sources. Build generates their npm copies with source-commit links. Keep English and Chinese guides paired; update facts, commands and links together. `pnpm docs:check` checks paths, anchors, language pairs and command/version agreement. For cross-repository checks, set `DSH_PLATFORM_DOCS` and `DSH_RUNTIME_DOCS` to the paired checkouts.
 

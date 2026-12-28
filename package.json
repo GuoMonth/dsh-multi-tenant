@@ -20,11 +20,13 @@
     "lint": "node scripts/lint.ts",
     "lint:raw": "oxlint --format json",
     "test:tooling": "node --test scripts/lint.test.ts integration/e2e/qualification.test.ts",
-    "publint": "publint packages/multi-tenant --pack npm --strict"
+    "publint": "publint packages/multi-tenant --pack npm --strict",
+    "prepare": "node scripts/install-lefthook.mjs"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "5.10.0",
     "@types/node": "22.20.1",
+    "lefthook": "2.1.12",
     "oxlint": "1.81.0",
     "oxlint-tsgolint": "7.0.2001",
     "playwright": "1.58.2",
